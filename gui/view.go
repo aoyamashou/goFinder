@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/egoist/mygo/ui"
 
@@ -706,8 +707,9 @@ var (
 func commonApps(installed, common []string, cur string) []string {
 	var out []string
 	for _, n := range common {
-		if slices.Contains(installed, n) {
-			out = append(out, n)
+		// Match ignoring case: the bundle may be winc.app for "Winc".
+		if i := slices.IndexFunc(installed, func(s string) bool { return strings.EqualFold(s, n) }); i >= 0 {
+			out = append(out, installed[i])
 		}
 	}
 	if cur != "" && !slices.Contains(out, cur) {

@@ -1663,6 +1663,18 @@ UX：
 **验证**：`TestPastedPath`（各种写法与拒绝的输入）、`TestPastePathGoes`（文件夹、文件、不存在）、`TestPastePathAfterCopy`（复制项目前的路径不抢粘贴、之后复制的路径会跳转）；gofmt、vet 三连、`go test ./...` 和 GUI race 通过。未做原生窗口手动验收。
 - **发布（2026-11-22）**：经用户授权发布 [v0.18.20](https://github.com/aoyamashou/goFinder/releases/tag/v0.18.20)，tag 指向 957fc84，已设为 Latest。两套应用 `Apple_self_dev` 签名与架构正确，两个不签名 DMG 及全部附件与 SHA256SUMS 一致；arm64、amd64 清单各带 0.18.17–0.18.19 三个增量，两份最新清单均返回 0.18.20。本机已安装应用未覆盖。
 
+### 阶段 18 后修订二十九：编辑器列表不区分大小写
+
+> 来源：2026-11-29 Claude 会话，用户反馈 0.18.21 新增的 Winc 在设置里看不到。
+
+**要改什么及为什么**：本机安装的是 `winc.app`，常用编辑器列表里写的是 `Winc`，`commonApps` 区分大小写所以匹配不上。
+
+**实现**：`commonApps` 改用 `strings.EqualFold` 匹配，列出已安装应用的实际名字。
+
+**边界**：不改模板逻辑；已有模板文件夹不自动改动，用户本机已手动删除让其重新生成。
+
+**验证**：`TestCommonApps` 增加大小写用例；`go test ./...`。
+
 ## 测试和验证
 - **纯逻辑包写单元测试，用 `go test ./...` 运行**：
   - `keymap`：按键解析、上下文过滤、用户覆盖、冲突检测；

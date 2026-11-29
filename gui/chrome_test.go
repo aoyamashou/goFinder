@@ -572,6 +572,10 @@ func TestCommonApps(t *testing.T) {
 	if got := commonApps(installed, commonEditors, "MyEditor"); !slices.Equal(got, []string{"MyEditor", "Visual Studio Code", "Zed"}) {
 		t.Fatalf("editors %v", got)
 	}
+	// The bundle name may differ in case from the list: winc.app is Winc.
+	if got := commonApps([]string{"winc", "Zed"}, commonEditors, ""); !slices.Equal(got, []string{"winc", "Zed"}) {
+		t.Fatalf("case-insensitive %v", got)
+	}
 }
 
 // TestMenuSingleKeys: the right-click menu shows each action's first key,
