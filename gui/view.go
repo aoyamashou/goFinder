@@ -697,7 +697,7 @@ var (
 	commonTerminals = []string{"Terminal", "iTerm", "Ghostty", "Kaku", "Warp", "WezTerm", "Alacritty",
 		"kitty", "Hyper", "Tabby", "Wave", "Rio", "Otty"}
 	commonEditors = []string{"TextEdit", "Xcode", "Visual Studio Code", "Cursor", "Windsurf", "Antigravity",
-		"Kiro", "Trae", "Zed", "Sublime Text", "CotEditor", "BBEdit", "Nova", "TextMate", "MacVim",
+		"Kiro", "Trae", "Winc", "Zed", "Sublime Text", "CotEditor", "BBEdit", "Nova", "TextMate", "MacVim",
 		"Neovide", "Emacs", "Typora", "Fleet", "IntelliJ IDEA", "GoLand", "PyCharm", "WebStorm", "Android Studio"}
 )
 

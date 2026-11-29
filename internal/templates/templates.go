@@ -15,7 +15,9 @@ import (
 var samples = map[string]string{
 	"Untitled.txt": "",
 	"Untitled.md":  "# 标题\n\n",
-	"main.go":      "package main\n\nfunc main() {\n}\n",
+	".env":         "",
+	"AGENTS.md":    "# AGENTS.md\n\n",
+	"CLAUDE.md":    "@AGENTS.md\n",
 }
 
 // Ensure creates dir with the samples when it does not exist yet. A folder
@@ -35,8 +37,8 @@ func Ensure(dir string) error {
 	return nil
 }
 
-// List returns the template names in dir, sorted; dot files and folders
-// are left out.
+// List returns the template names in dir, sorted; folders and .DS_Store
+// are left out (other dot files, like .env, are templates).
 func List(dir string) []string {
 	des, err := os.ReadDir(dir)
 	if err != nil {
@@ -44,7 +46,7 @@ func List(dir string) []string {
 	}
 	var out []string
 	for _, de := range des {
-		if de.Type()&fs.ModeType != 0 || strings.HasPrefix(de.Name(), ".") {
+		if de.Type()&fs.ModeType != 0 || de.Name() == ".DS_Store" {
 			continue
 		}
 		out = append(out, de.Name())

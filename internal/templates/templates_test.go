@@ -12,7 +12,7 @@ func TestEnsureListRead(t *testing.T) {
 	if err := Ensure(dir); err != nil {
 		t.Fatal(err)
 	}
-	if got := List(dir); !slices.Equal(got, []string{"main.go", "Untitled.md", "Untitled.txt"}) {
+	if got := List(dir); !slices.Equal(got, []string{".env", "AGENTS.md", "CLAUDE.md", "Untitled.md", "Untitled.txt"}) {
 		t.Fatalf("List = %v", got)
 	}
 	b, err := Read(dir, "Untitled.md")
@@ -20,11 +20,11 @@ func TestEnsureListRead(t *testing.T) {
 		t.Fatalf("Read = %q %v", b, err)
 	}
 	// The user's choices stay: Ensure does not refill an existing folder.
-	os.Remove(filepath.Join(dir, "main.go"))
+	os.Remove(filepath.Join(dir, "CLAUDE.md"))
 	os.Mkdir(filepath.Join(dir, "sub"), 0o755)
 	os.WriteFile(filepath.Join(dir, ".DS_Store"), nil, 0o644)
 	Ensure(dir)
-	if got := List(dir); !slices.Equal(got, []string{"Untitled.md", "Untitled.txt"}) {
+	if got := List(dir); !slices.Equal(got, []string{".env", "AGENTS.md", "Untitled.md", "Untitled.txt"}) {
 		t.Fatalf("after edits List = %v", got)
 	}
 }

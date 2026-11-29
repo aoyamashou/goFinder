@@ -202,7 +202,7 @@ func TestNewFileFromTemplate(t *testing.T) {
 	}
 	tt.Key(ui.Cmd, ui.KeyN) // the new menu: a blank file, or a template
 	tt.Frame()
-	if !a.popOpen || !tt.HasText("main.go") {
+	if !a.popOpen || !tt.HasText("AGENTS.md") {
 		t.Fatalf("new menu: %v %q", a.popOpen, tt.Texts())
 	}
 	if err := tt.Click("空白文件"); err != nil {
@@ -212,7 +212,7 @@ func TestNewFileFromTemplate(t *testing.T) {
 	if !a.dlgOpen || !tt.HasText("模板") {
 		t.Fatalf("dialog: %v %q", a.dlgOpen, tt.Texts())
 	}
-	if !slices.Equal(a.dlgTpls, []string{blankTemplate, "main.go", "Untitled.md", "Untitled.txt"}) {
+	if !slices.Equal(a.dlgTpls, []string{blankTemplate, ".env", "AGENTS.md", "CLAUDE.md", "Untitled.md", "Untitled.txt"}) {
 		t.Fatalf("templates %v", a.dlgTpls)
 	}
 	a.dlgTpl = "Untitled.md" // as the Select would
