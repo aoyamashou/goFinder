@@ -52,7 +52,7 @@ go tool mygo build -platform darwin/arm64,darwin/amd64 -skip-installer # 双架�
 - **改动直接 commit 并 push 到 `origin main`**（不走 PR）。推送用 `git --no-replace-objects push origin main`。
 - 提交日志用中文，写清需求或问题、实现思路；不加任何 AI 署名行（Co-Authored-By 等）。
 - 公开仓库从提交 41200b5 开始；更早的历史只在用户本机的 `history-local` 分支，用 `git replace --graft` 接上（只在本机生效，**不要推送 `refs/replace`**）。所以文档里记的部分旧 commit 号在 GitHub 上查不到，这是正常的。
-- 改功能或修 bug 后，在 `docs/plan.md` 的「## 测试和验证」之前加一节 `### 阶段 18 后修订N：标题`（下一个是**修订二十九**），写来源、要改什么、实现、边界、验证；提交后再用一个文档提交在该节「来源」行末尾补「已实现：commit xxxxxxx。」。
+- 改功能或修 bug 后，在 `docs/plan.md` 的「## 测试和验证」之前加一节 `### 阶段 18 后修订N：标题`（下一个是**修订三十一**），写来源、要改什么、实现、边界、验证；提交后再用一个文档提交在该节「来源」行末尾补「已实现：commit xxxxxxx。」。
 - 版本号在 `mygo.json` 的 `version`，格式 `0.阶段.修订`：完成新阶段时中间位改成阶段号、末位归 0；阶段之后的小修复末位 +1。关于页会显示构建的 commit 和时间。
 - **打 tag 和发版由用户决定**，没有明确要求不打 tag、不发 Release。用户说「发版」时：
   1. 改 `mygo.json` 的 `version`，在 `CHANGELOG.md` 顶部加 `## <版本>` 一节（面向用户的中文说明），提交并推送；
