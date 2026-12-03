@@ -326,7 +326,7 @@ func TestFontNoticeAndDownload(t *testing.T) {
 	if len(*got) != 2 || (*got)[0] != "/fonts/JetBrainsMonoNerdFontMono-Regular.ttf" || (*got)[1] != "/fonts/JetBrainsMonoNerdFontMono-Bold.ttf" {
 		t.Fatalf("requests %v", *got)
 	}
-	for _, f := range fontFiles {
+	for _, f := range fontSpecs[0].files {
 		if b, err := os.ReadFile(filepath.Join(dir, f)); err != nil || !strings.HasSuffix(string(b), f) {
 			t.Fatalf("%s: %q %v", f, b, err)
 		}
@@ -334,7 +334,7 @@ func TestFontNoticeAndDownload(t *testing.T) {
 	if len(*registered) != 2 || !strings.HasPrefix((*registered)[0], "JetBrainsMono Nerd Font Mono:") {
 		t.Fatalf("registered %v", *registered)
 	}
-	if !a.font.mono || !a.nerd || a.font.busy || tt.HasText("未安装 JetBrains Mono Nerd Font") || !tt.HasText("JetBrainsMono Nerd Font Mono · 13pt（已安装）") {
+	if !a.font.have["jetbrains"] || !a.nerd || a.font.busy || tt.HasText("未安装 JetBrains Mono Nerd Font") || !tt.HasText("JetBrainsMono Nerd Font Mono · 13pt（已安装）") {
 		t.Fatalf("after: %+v %q", a.font, tt.Texts())
 	}
 }
@@ -343,7 +343,7 @@ func TestFontDownloadFails(t *testing.T) {
 	a, tt, dir, _, registered := fontApp(t, http.StatusNotFound)
 	a.downloadFont()
 	tt.Frame()
-	if a.font.busy || a.font.mono || !strings.Contains(a.font.err, "HTTP 404") || !tt.HasText("重试") || len(*registered) != 0 {
+	if a.font.busy || a.font.have["jetbrains"] || !strings.Contains(a.font.err, "HTTP 404") || !tt.HasText("重试") || len(*registered) != 0 {
 		t.Fatalf("failure: %+v %q", a.font, tt.Texts())
 	}
 	if es, _ := os.ReadDir(dir); len(es) != 0 {
@@ -361,12 +361,12 @@ func TestFontRejectsNonFont(t *testing.T) {
 
 func TestFontNoticeHiddenWhenInstalled(t *testing.T) {
 	a, tt, _, _, _ := fontApp(t, http.StatusOK)
-	a.font.mono = true
+	a.font.have = map[string]bool{"jetbrains": true}
 	tt.Frame()
 	if tt.HasText("未安装 JetBrains Mono Nerd Font") {
 		t.Fatal("notice shown with the font installed")
 	}
-	a.font.checked, a.font.mono = false, false
+	a.font.checked, a.font.have = false, nil
 	tt.Frame()
 	if tt.HasText("未安装 JetBrains Mono Nerd Font") {
 		t.Fatal("notice shown before the fonts were looked through")
@@ -377,6 +377,33 @@ func TestListFont(t *testing.T) {
 	a, _, _, _ := setup(t)
 	if a.listFont() != "JetBrainsMono Nerd Font Mono, JetBrainsMono Nerd Font, monospace" {
 		t.Fatal(a.listFont())
+	}
+}
+
+// OpenMono is a choice of the lists' font: saved, offered its own
+// download, and put ahead of JetBrains Mono in the lists.
+func TestOpenMonoFont(t *testing.T) {
+	a, tt, dir, got, registered := fontApp(t, http.StatusOK)
+	a.cfg.ListFont = "openmono"
+	tt.Frame()
+	if !tt.HasText("未安装 OpenMono Nerd") || !strings.HasPrefix(a.listFont(), "OpenMono Nerd, JetBrainsMono Nerd Font Mono") {
+		t.Fatalf("notice %q, font %q", tt.Texts(), a.listFont())
+	}
+	if err := tt.Click("下载"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if len(*got) != 2 || (*got)[0] != "/fonts/OpenMonoNerd-Regular.ttf" || (*got)[1] != "/fonts/OpenMonoNerd-Bold.ttf" {
+		t.Fatalf("requests %v", *got)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "OpenMonoNerd-Bold.ttf")); err != nil {
+		t.Fatal(err)
+	}
+	if len(*registered) != 2 || !strings.HasPrefix((*registered)[0], "OpenMono Nerd:") || !a.font.have["openmono"] || a.font.have["jetbrains"] {
+		t.Fatalf("after: %v %+v", *registered, a.font)
+	}
+	if !tt.HasText("OpenMono Nerd · 13pt（已安装）") {
+		t.Fatalf("settings: %q", tt.Texts())
 	}
 }
 

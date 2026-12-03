@@ -316,7 +316,7 @@ func newApp(km *keymap.Keymap, sys system, cfg config, start string) *app {
 		km: km, sys: sys, cfg: cfg,
 		async:     func(f func()) { go f() },
 		post:      func(f func()) { f() },
-		layout:    layoutColumns,
+		layout:    layoutOf(cfg.Layout),
 		sb:        sidebarState{show: cfg.ShowSidebar, open: [3]bool{true, true, true}, volumesDir: "/Volumes"},
 		splitDual: 50, splitRows: 50, splitPrev: 68,
 		kmFile:    map[string][]string{},
@@ -994,6 +994,14 @@ func (a *app) settingsDialog() {
 	})
 }
 
+// rememberLayout keeps the layout for the next launch.
+func (a *app) rememberLayout() {
+	if name := layoutNames[a.layout]; a.cfg.Layout != name {
+		a.cfg.Layout = name
+		a.saveConfig()
+	}
+}
+
 func (a *app) setLayout(l int) {
 	a.layout = l
 	if a.active >= a.visiblePanes() {
@@ -1194,10 +1202,13 @@ func (a *app) run(id string) {
 
 	case "layout.dual":
 		a.setLayout(layoutDual)
+		a.rememberLayout()
 	case "layout.columns":
 		a.setLayout(layoutColumns)
+		a.rememberLayout()
 	case "layout.rows":
 		a.setLayout(layoutRows)
+		a.rememberLayout()
 	case "gallery":
 		a.toggleGallery()
 	case "preview":

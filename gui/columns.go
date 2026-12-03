@@ -61,6 +61,9 @@ var (
 // listFont is the lists' font: JetBrainsMono Nerd Font Mono, else the
 // same font with wider glyphs, else the system's monospaced font.
 func (a *app) listFont() string {
+	if s := a.listSpec(); s.key != fontSpecs[0].key {
+		return s.family + ", " + fontSpecs[0].family + ", " + icons.FontAlt + ", monospace"
+	}
 	return icons.Font + ", " + icons.FontAlt + ", monospace"
 }
 

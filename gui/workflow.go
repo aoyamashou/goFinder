@@ -276,6 +276,7 @@ func (a *app) applyState(s workspace.State) {
 		a.panes[i] = &paneState{ts: ts}
 	}
 	a.layout = layoutOf(s.Layout)
+	a.rememberLayout()
 	a.active = s.Active
 	if a.active >= a.visiblePanes() {
 		a.active = 0

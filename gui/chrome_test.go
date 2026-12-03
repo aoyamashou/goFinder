@@ -902,3 +902,25 @@ func TestDebugShots(t *testing.T) {
 	tt.Click("关于")
 	save("about")
 }
+
+// The layout last chosen is kept in config.json and is the one the next
+// launch opens in; an old config (none chosen) opens in the three columns.
+func TestLayoutRemembered(t *testing.T) {
+	a, _, _, _ := setup(t)
+	a.dataDir = t.TempDir()
+	if a.layout != layoutColumns || a.cfg.Layout != "" {
+		t.Fatalf("start: %d %q", a.layout, a.cfg.Layout)
+	}
+	for id, want := range map[string]int{"layout.rows": layoutRows, "layout.dual": layoutDual, "layout.columns": layoutColumns} {
+		a.run(id)
+		if a.layout != want || a.cfg.Layout != layoutNames[want] {
+			t.Fatalf("%s: %d %q", id, a.layout, a.cfg.Layout)
+		}
+		if got := loadConfig(a.dataDir).Layout; got != layoutNames[want] {
+			t.Fatalf("%s saved %q", id, got)
+		}
+		if b := newApp(a.km, a.sys, loadConfig(a.dataDir), a.tab().t.Dir); b.layout != want {
+			t.Fatalf("%s: next launch opens in %d", id, b.layout)
+		}
+	}
+}

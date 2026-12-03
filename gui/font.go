@@ -15,26 +15,44 @@ import (
 	"gofinder/internal/icons"
 )
 
-// The lists' font is downloaded, only when the user asks, from the
-// nerd-fonts repository: its two faces, into ~/Library/Fonts.
-const fontBaseURL = "https://github.com/ryanoasis/nerd-fonts/raw/HEAD/patched-fonts/JetBrainsMono/Ligatures/"
+// fontSpec is a font the lists can use, downloaded only when the user
+// asks: its two faces, into ~/Library/Fonts.
+type fontSpec struct {
+	key    string   // config.json's listFont ("" is the first)
+	label  string   // what the notice and the settings call it
+	family string   // the family name the system knows it by
+	alt    string   // the same font with wider glyphs, which it falls back to
+	base   string   // where the faces are downloaded from
+	files  []string // the faces
+}
 
-var fontFiles = []string{"JetBrainsMonoNerdFontMono-Regular.ttf", "JetBrainsMonoNerdFontMono-Bold.ttf"}
+var fontSpecs = []fontSpec{
+	{
+		key: "jetbrains", label: "JetBrains Mono Nerd Font", family: icons.Font, alt: icons.FontAlt,
+		base:  "https://github.com/ryanoasis/nerd-fonts/raw/HEAD/patched-fonts/JetBrainsMono/Ligatures/",
+		files: []string{"JetBrainsMonoNerdFontMono-Regular.ttf", "JetBrainsMonoNerdFontMono-Bold.ttf"},
+	},
+	{
+		key: "openmono", label: "OpenMono Nerd", family: "OpenMono Nerd",
+		base:  "https://github.com/anomalyco/openmono/raw/HEAD/fonts/OpenMonoNerd/ttf/",
+		files: []string{"OpenMonoNerd-Regular.ttf", "OpenMonoNerd-Bold.ttf"},
+	},
+}
 
-const fontMaxSize = 20 << 20 // a face is about 2.5 MB
+const fontMaxSize = 20 << 20 // a face is 2.5 to 3.5 MB
 
 // fontState is whether the lists' font is installed, and its download.
 type fontState struct {
-	checked bool // the system's fonts were looked through
-	mono    bool // JetBrainsMono Nerd Font Mono is there
+	checked bool            // the system's fonts were looked through
+	have    map[string]bool // fontSpec keys: the font's family is there
 
 	busy  bool
 	done  int // faces downloaded
 	err   string
 	saved bool // downloaded in this run
 
-	// Where the download comes from and goes, and how a face is put to
-	// use: tests change them.
+	// Where the download comes from (when not the font's own) and goes,
+	// and how a face is put to use: tests change them.
 	baseURL  string
 	dir      string
 	client   *http.Client
@@ -47,19 +65,33 @@ func newFontState() fontState {
 		dir = filepath.Join(home, "Library", "Fonts")
 	}
 	return fontState{
-		baseURL: fontBaseURL, dir: dir, register: ui.RegisterFont,
+		dir: dir, register: ui.RegisterFont,
 		client: &http.Client{Timeout: 60 * time.Second},
 	}
 }
 
-// checkFonts looks for the Nerd Fonts off the main thread: the Mono one
-// the lists use, or the other, for the glyphs alone.
+// listSpec is the font the lists are set in: config.json's, else the first.
+func (a *app) listSpec() fontSpec {
+	for _, s := range fontSpecs {
+		if s.key == a.cfg.ListFont {
+			return s
+		}
+	}
+	return fontSpecs[0]
+}
+
+// checkFonts looks for the Nerd Fonts off the main thread: the ones the
+// lists use, or JetBrains's wider one, for the glyphs alone.
 func (a *app) checkFonts() {
 	a.async(func() {
-		mono := hasFont(icons.Font)
-		nerd := mono || hasFont(icons.FontAlt)
+		have, nerd := map[string]bool{}, false
+		for _, s := range fontSpecs {
+			have[s.key] = hasFont(s.family)
+			nerd = nerd || have[s.key]
+		}
+		nerd = nerd || hasFont(icons.FontAlt)
 		a.post(func() {
-			a.nerd, a.font.mono, a.font.checked = nerd, mono, true
+			a.nerd, a.font.have, a.font.checked = nerd, have, true
 		})
 	})
 }
@@ -71,11 +103,15 @@ func (a *app) downloadFont() {
 	if f.busy || f.dir == "" {
 		return
 	}
+	spec := a.listSpec()
 	f.busy, f.done, f.err = true, 0, ""
-	base, dir, client := f.baseURL, f.dir, f.client
+	base, dir, client := spec.base, f.dir, f.client
+	if f.baseURL != "" {
+		base = f.baseURL
+	}
 	a.async(func() {
 		var faces [][]byte
-		for i, name := range fontFiles {
+		for i, name := range spec.files {
 			data, err := fetchFont(client, base+name)
 			if err == nil {
 				err = writeFile(filepath.Join(dir, name), data)
@@ -92,14 +128,17 @@ func (a *app) downloadFont() {
 		a.post(func() {
 			f.busy = false
 			for _, data := range faces {
-				if err := f.register(data, icons.Font); err != nil {
+				if err := f.register(data, spec.family); err != nil {
 					f.err = "已下载，但无法载入：" + err.Error()
 					return
 				}
 			}
-			f.mono, f.saved, a.nerd = true, true, true
+			if f.have == nil {
+				f.have = map[string]bool{}
+			}
+			f.have[spec.key], f.saved, a.nerd = true, true, true
 			a.charW = 0 // measure the new font
-			a.status = "已安装 JetBrains Mono Nerd Font Mono 到 " + dir
+			a.status = "已安装 " + spec.label + " 到 " + dir
 		})
 	})
 }
@@ -147,52 +186,72 @@ func writeFile(p string, data []byte) error {
 // says how it goes. The status bar shows it.
 func (a *app) fontNotice(c *ui.Context) {
 	f := &a.font
-	if !f.checked || (f.mono && f.err == "" && !f.busy) {
+	spec := a.listSpec()
+	if !f.checked || (f.have[spec.key] && f.err == "" && !f.busy) {
 		return
 	}
 	t := c.Theme()
 	ui.Row(c.Key("fontnotice")).Gap(6).AlignItems(ui.Center).Children(func() {
 		switch {
 		case f.busy:
-			ui.Text(c, fmt.Sprintf("正在下载 JetBrains Mono Nerd Font %d/%d…", f.done, len(fontFiles))).FontSize(12).TextColor(t.TextMuted).SingleLine()
+			ui.Text(c, fmt.Sprintf("正在下载 %s %d/%d…", spec.label, f.done, len(spec.files))).FontSize(12).TextColor(t.TextMuted).SingleLine()
 		case f.err != "":
 			ui.Text(c, "字体下载失败："+f.err).FontSize(12).TextColor(t.Danger).SingleLine().Shrink(1)
 			if a.flatButton(c.Key("font.retry"), "重试", "再次下载字体", false).Clicked() {
 				a.downloadFont()
 			}
 		default:
-			ui.Text(c, "未安装 JetBrains Mono Nerd Font").FontSize(12).TextColor(t.TextMuted).SingleLine()
+			ui.Text(c, "未安装 "+spec.label).FontSize(12).TextColor(t.TextMuted).SingleLine()
 			ui.Text(c, "·").FontSize(12).TextColor(t.TextMuted)
-			if a.flatButton(c.Key("font.dl"), "下载", fontTip(), false).TextColor(t.Accent).Clicked() {
+			if a.flatButton(c.Key("font.dl"), "下载", fontTip(spec), false).TextColor(t.Accent).Clicked() {
 				a.downloadFont()
 			}
 		}
 	})
 }
 
-func fontTip() string {
-	return "从 nerd-fonts 的 GitHub 下载 " + strings.Join(fontFiles, " 和 ") + "（各约 2.5 MB）到 ~/Library/Fonts"
+func fontTip(s fontSpec) string {
+	return "从 GitHub 下载 " + strings.Join(s.files, " 和 ") + "（各约 3 MB）到 ~/Library/Fonts"
 }
 
 // fontSettings is the settings' row of the lists' font.
 func (a *app) fontSettings(c *ui.Context) {
 	t := c.Theme()
 	f := &a.font
+	spec := a.listSpec()
 	ui.Text(c, "列表字体").Bold()
+	ui.Row(c).Gap(px("space-2")).AlignItems(ui.Center).Children(func() {
+		sel := 0
+		labels := make([]string, len(fontSpecs))
+		for i, s := range fontSpecs {
+			labels[i] = s.label
+			if s.key == spec.key {
+				sel = i
+			}
+		}
+		if i := segmented(c.Key("set.listfont"), &sel, "列表字体", labels...); i >= 0 {
+			a.cfg.ListFont = fontSpecs[i].key
+			if i == 0 {
+				a.cfg.ListFont = ""
+			}
+			a.charW = 0 // measure the font
+			a.saveConfig()
+		}
+	})
 	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-		state := "JetBrainsMono Nerd Font Mono · 13pt"
+		state := spec.family + " · 13pt"
 		switch {
 		case !f.checked:
 			state += "（正在检查…）"
 		case f.busy:
-			state += fmt.Sprintf("（正在下载 %d/%d…）", f.done, len(fontFiles))
-		case f.mono:
+			state += fmt.Sprintf("（正在下载 %d/%d…）", f.done, len(spec.files))
+		case f.have[spec.key]:
 			state += "（已安装）"
 		default:
-			state += "（未安装，暂用系统等宽字体）"
+			state += "（未安装，暂用备用字体）"
 		}
 		ui.Text(c, state).FontSize(12).Grow(1)
-		if ui.Button(c.Key("font.get"), "下载字体").Tooltip(fontTip()).Disabled(!f.checked || f.busy || f.mono).Clicked() {
+		if ui.Button(c.Key("font.get"), "下载字体").Tooltip(fontTip(spec)).Disabled(!f.checked || f.busy || f.have[spec.key]).Clicked() {
 			a.downloadFont()
 		}
 	})

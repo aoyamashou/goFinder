@@ -1675,6 +1675,18 @@ UX：
 
 **验证**：`TestCommonApps` 增加大小写用例；`go test ./...`。
 
+### 阶段 18 后修订三十：记住布局，列表字体新增 OpenMono
+
+> 来源：2026-12-03 Claude 开发会话，用户提出：记住最后选择的布局；列表字体新增 OpenMono 并支持一键下载。
+
+**要改什么及为什么**：每次启动都回到三列，用惯左右或上下的人要重新切；列表字体只有 JetBrains Mono 一种。
+
+**实现**：`config.json` 新增 `layout`（`columns`/`dual`/`rows`，缺省三列）：三个布局动作和切换工作区后保存，`newApp` 启动时按它设置。图库临时切回三列不记。`config.json` 新增 `listFont`（缺省 JetBrains Mono）；`gui/font.go` 的 `fontSpecs` 列出可选字体（家族名、下载地址、字体文件）：OpenMono 用 OpenMono Nerd（带 Nerd 图标，来自 github.com/anomalyco/openmono 的 `fonts/OpenMonoNerd/ttf`，Regular 与 Bold），家族名 `OpenMono Nerd`。设置 › 通用的「列表字体」改成分段选择加下载按钮，未安装时状态栏提示只针对当前所选字体；所选字体缺失时依次回退 JetBrains Mono、系统等宽。
+
+**边界**：快捷键键帽、对话框里的等宽字仍用 JetBrains Mono；不打包字体；不改键位。
+
+**验证**：`TestLayoutRemembered`（保存、重启读取）、`TestOpenMonoFont`（提示、下载地址、注册家族名）及原有字体测试；gofmt、vet 三连、`go test ./...`。
+
 ## 测试和验证
 - **纯逻辑包写单元测试，用 `go test ./...` 运行**：
   - `keymap`：按键解析、上下文过滤、用户覆盖、冲突检测；

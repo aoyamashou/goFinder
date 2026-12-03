@@ -341,6 +341,11 @@ type config struct {
 	Appearance string `json:"appearance,omitempty"`
 	// ListFontSize is the lists' font size, one of listSizes; 0 is 14.
 	ListFontSize int `json:"listFontSize,omitempty"`
+	// ListFont is the lists' font, a fontSpec key; "" is JetBrains Mono.
+	ListFont string `json:"listFont,omitempty"`
+	// Layout is the one the window was left in, a layoutNames value; ""
+	// (never chosen) is the three columns.
+	Layout string `json:"layout,omitempty"`
 	// StartDir is the folder the window opens in, set by a folder's
 	// 启动时从这里开始; "" (or a folder gone) is Finder's new-window place.
 	StartDir string `json:"startDir,omitempty"`
