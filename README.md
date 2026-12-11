@@ -65,6 +65,11 @@ goFinder 是一个针对键盘鼠标同时使用的用户的，以简洁、高�
 
 ## 安装
 
+- Homebrew（[自用 tap](https://github.com/aoyamashou/homebrew-tap)）：
+  ```bash
+  brew install --cask aoyamashou/tap/gofinder
+  ```
+  Homebrew 6 起第三方 tap 需要信任，用上面的完整名安装时只信任这一项（[Tap Trust](https://docs.brew.sh/Tap-Trust)）。首次打开见下面的「签名」。
 - 下载：在 [官网](https://gofinder.ryou.im) 或 [Releases](https://github.com/aoyamashou/goFinder/releases) 下载 `.dmg`，把 goFinder 拖进「应用程序」文件夹。Apple Silicon 选 `arm64`，Intel Mac 选 `amd64`（Intel 版目前只在 Rosetta 下验证过，欢迎反馈）。启动时，goFinder 会自动检查更新。
 - 字体：列表图标用的是 `JetBrainsMono Nerd Font Mono`。设置里可以一键下载；不装也能用，图标会退回文字符号。
 - 签名：目前用的是自签证书，没有经过 Apple 公证。第一次打开时如果被系统拦下，到「系统设置 › 隐私与安全性」里点「仍要打开」。
