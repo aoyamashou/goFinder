@@ -184,6 +184,7 @@ func TestFeedbackShots(t *testing.T) {
 
 func TestFeedbackClickThroughToast(t *testing.T) {
 	a, tt, _, root := setup(t)
+	a.setLayout(layoutColumns)
 	for i := 0; i < 35; i++ {
 		if err := os.WriteFile(filepath.Join(root, fmt.Sprintf("file-%02d.txt", i)), nil, 0644); err != nil {
 			t.Fatal(err)

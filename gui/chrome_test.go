@@ -904,11 +904,11 @@ func TestDebugShots(t *testing.T) {
 }
 
 // The layout last chosen is kept in config.json and is the one the next
-// launch opens in; an old config (none chosen) opens in the three columns.
+// launch opens in; an old config (none chosen) opens in rows (top/bottom).
 func TestLayoutRemembered(t *testing.T) {
 	a, _, _, _ := setup(t)
 	a.dataDir = t.TempDir()
-	if a.layout != layoutColumns || a.cfg.Layout != "" {
+	if a.layout != layoutRows || a.cfg.Layout != "" {
 		t.Fatalf("start: %d %q", a.layout, a.cfg.Layout)
 	}
 	for id, want := range map[string]int{"layout.rows": layoutRows, "layout.dual": layoutDual, "layout.columns": layoutColumns} {

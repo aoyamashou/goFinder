@@ -312,11 +312,15 @@ type app struct {
 }
 
 func newApp(km *keymap.Keymap, sys system, cfg config, start string) *app {
+	layout := layoutRows
+	if cfg.Layout != "" {
+		layout = layoutOf(cfg.Layout)
+	}
 	a := &app{
 		km: km, sys: sys, cfg: cfg,
 		async:     func(f func()) { go f() },
 		post:      func(f func()) { f() },
-		layout:    layoutOf(cfg.Layout),
+		layout:    layout,
 		sb:        sidebarState{show: cfg.ShowSidebar, open: [3]bool{true, true, true}, volumesDir: "/Volumes"},
 		splitDual: 50, splitRows: 50, splitPrev: 68,
 		kmFile:    map[string][]string{},

@@ -1699,6 +1699,18 @@ UX：
 
 **验证**：新增 `TestProbeFullDiskAccess`、`TestFormatFinderOpenErr`；`gofmt -l gui internal`、`go vet ./...`、`go tool mygo vet .`、`go tool mygo vet ./gui`、`go test ./...` 全通过。
 
+### 阶段 18 后修订三十二：工作区切换恢复保存路径，默认启动为上下双栏
+
+> 来源：2026-12-18 开发会话，用户提出：切换工作区时自动恢复创建/保存时的路径（仅覆盖保存可修改）；启动默认布局改为上下双栏。
+
+**要改什么及为什么**：此前 `switchWorkspace` 会在切换前把当前屏幕状态自动覆盖写回旧工作区，导致切走后再切回时丢失原本保存的路径；同时未配置 `layout` 时默认启动在三列而非上下双栏。
+
+**实现**：`gui/workflow.go` 的 `switchWorkspace` 移除切换前自动写回当前工作区的逻辑，每次切换均直接按已保存的 JSON 恢复路径与布局，修改需显式覆盖保存；`gui/app.go` 的 `newApp` 在 `cfg.Layout == ""` 时默认使用 `layoutRows`（上下双栏），已保存配置与旧工作区文件仍按原值恢复。
+
+**边界**：不改工作区文件格式与快捷键；不改 `layoutOf("single")` 对旧工作区的兼容。
+
+**验证**：更新 `TestWorkspaceSaveRestore`（验证切换不覆盖、覆盖保存后生效）、`TestLayoutRemembered`、`TestStartsAtHome` 及相关布局测试；`gofmt`、vet 三连、`go test ./...` 全通过。
+
 ## 测试和验证
 - **纯逻辑包写单元测试，用 `go test ./...` 运行**：
   - `keymap`：按键解析、上下文过滤、用户覆盖、冲突检测；

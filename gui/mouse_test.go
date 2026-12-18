@@ -53,6 +53,7 @@ func dropAt(t *testing.T, a *app, tt *ui.Tester, x, y float32, src, dir string) 
 
 func TestDropTargets(t *testing.T) {
 	a, tt, _, root := setup(t)
+	a.setLayout(layoutColumns)
 	// A folder's row: into the folder.
 	x, y := center(t, tt, "beta")
 	dropAt(t, a, tt, x, y, outside(t, "one.txt"), filepath.Join(root, "beta"))
@@ -86,6 +87,7 @@ func TestDropTargets(t *testing.T) {
 
 func TestDropRefused(t *testing.T) {
 	a, tt, _, root := setup(t)
+	a.setLayout(layoutColumns)
 	a.cacheDir = t.TempDir()
 	alpha := filepath.Join(root, "alpha")
 	tt.Key(0, ui.KeyRight)

@@ -410,6 +410,7 @@ func TestGoStartPerPane(t *testing.T) {
 	a.sb.home = home
 	a.dataDir = t.TempDir()
 	alpha, beta := filepath.Join(root, "alpha"), filepath.Join(root, "beta")
+	a.setLayout(layoutColumns)
 	if got := a.startLabel(); got != "起点：~" {
 		t.Fatalf("single: %q", got)
 	}

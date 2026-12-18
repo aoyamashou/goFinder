@@ -927,6 +927,7 @@ func TestConfirmTrashDefault(t *testing.T) {
 // lower row has the hints, ↩ 重命名 among them.
 func TestTwoRowStatusBar(t *testing.T) {
 	a, tt, _, _ := setup(t)
+	a.setLayout(layoutColumns)
 	a.status = "已复制 3 项"
 	tt.Frame()
 	top, ok1 := tt.Find("已复制 3 项")

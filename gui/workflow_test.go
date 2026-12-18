@@ -130,7 +130,8 @@ func TestWorkspaceSaveRestore(t *testing.T) {
 	if a.tab().t.Dir != alpha || !tt.HasText("inside.txt") {
 		t.Fatalf("restored pane not loaded: %s", a.tab().t.Dir)
 	}
-	// Left as it is now, and found so on coming back.
+	// Navigating away does not overwrite the saved workspace; coming back
+	// restores its saved folder unless explicitly saved over.
 	a.navigate(a.tab(), root)
 	tt.Frame()
 	tt.Key(0, ui.KeyBracketRight)
@@ -140,8 +141,20 @@ func TestWorkspaceSaveRestore(t *testing.T) {
 	}
 	tt.Key(0, ui.KeyBracketLeft)
 	tt.Frame()
-	if a.wsCur != "写代码" || a.tab().t.Dir != root || a.layout != layoutRows {
+	if a.wsCur != "写代码" || a.tab().t.Dir != alpha || a.layout != layoutRows {
 		t.Fatalf("[: cur %q dir %s", a.wsCur, a.tab().t.Dir)
+	}
+	// Saving over the workspace updates its stored folder.
+	a.navigate(a.tab(), root)
+	tt.Frame()
+	a.saveWorkspace("写代码")
+	tt.Frame()
+	tt.Key(0, ui.KeyBracketRight)
+	tt.Frame()
+	tt.Key(0, ui.KeyBracketLeft)
+	tt.Frame()
+	if a.wsCur != "写代码" || a.tab().t.Dir != root || a.layout != layoutRows {
+		t.Fatalf("overwrite: cur %q dir %s", a.wsCur, a.tab().t.Dir)
 	}
 	tt.Key(ui.Cmd, ui.Key2)
 	tt.Frame()

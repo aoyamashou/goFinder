@@ -582,24 +582,16 @@ func (a *app) stepWorkspace(d int) {
 	a.switchWorkspace(a.wsList[i])
 }
 
-// switchWorkspace shows workspace name. The one on screen is saved first,
-// as it is, so coming back finds it as it was left, as a tab would; name
-// itself, chosen again, comes back as saved.
+// switchWorkspace shows workspace name as saved. Leaving the current
+// workspace never overwrites it; changing a saved workspace requires
+// saving over it explicitly.
 func (a *app) switchWorkspace(name string) {
 	if name == "" || a.dataDir == "" || a.wsBusy {
 		return
 	}
-	save, s := "", a.snapshot()
-	if a.wsCur != "" && a.wsCur != name {
-		save = a.wsPath(a.wsCur)
-	}
 	p := a.wsPath(name)
 	a.wsBusy = true
 	a.async(func() {
-		var werr error
-		if save != "" {
-			werr = workspace.Write(save, s)
-		}
 		ns, err := workspace.Read(p)
 		if err == nil {
 			fixDirs(&ns)
@@ -615,9 +607,6 @@ func (a *app) switchWorkspace(name string) {
 			a.loadAll()
 			a.wsCur = name
 			a.status = fmt.Sprintf("工作区「%s」", name)
-			if werr != nil {
-				a.status += "（上一个工作区没能保存：" + werr.Error() + "）"
-			}
 		})
 	})
 }

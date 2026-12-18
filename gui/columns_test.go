@@ -41,6 +41,7 @@ func TestColumnWidth(t *testing.T) {
 
 func TestFourthColumn(t *testing.T) {
 	a, tt, _, root := setup(t)
+	a.setLayout(layoutColumns)
 	os.WriteFile(filepath.Join(root, "blob.bin"), []byte{1, 0, 2, 0}, 0o644)
 	a.load(a.tab())
 	tt.Frame()
@@ -88,6 +89,8 @@ func TestNerdFontFallback(t *testing.T) {
 
 func TestFocusBorderFollows(t *testing.T) {
 	a, tt, _, _ := setup(t)
+	a.setLayout(layoutColumns)
+	tt.Frame()
 	if !a.sb.show || a.focusZone != "pane0" {
 		t.Fatalf("start: sidebar %v, focus %q", a.sb.show, a.focusZone)
 	}
@@ -152,7 +155,7 @@ func TestStartsAtHome(t *testing.T) {
 	a.dataDir = data
 	a.async = func(f func()) { f() }
 	a.start()
-	if a.tab().t.Dir != home || a.layout != layoutColumns {
+	if a.tab().t.Dir != home || a.layout != layoutRows {
 		t.Fatalf("started at %s, layout %d", a.tab().t.Dir, a.layout)
 	}
 }
@@ -242,6 +245,8 @@ func TestRowLook(t *testing.T) {
 // it or the window is inactive.
 func TestCursorRowHighlight(t *testing.T) {
 	a, tt, _, _ := setup(t)
+	a.setLayout(layoutColumns)
+	tt.Frame()
 	tt.Frame()
 	if a.tab().cursor != 0 || a.tab().sel.Len() != 0 {
 		t.Fatalf("after a load the cursor is on row 0, unchosen: %d %d", a.tab().cursor, a.tab().sel.Len())
