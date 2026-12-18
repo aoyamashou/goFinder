@@ -10,6 +10,7 @@
   "macos": {
     "signingIdentity": "Apple_self_dev",
     "infoPlist": {
+      "NSAppleEventsUsageDescription": "goFinder 需要控制访达（Finder）以支持「使用 Finder 打开」功能。",
       "CFBundleDocumentTypes": [
         {
           "CFBundleTypeName": "Folder",

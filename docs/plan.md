@@ -1687,6 +1687,18 @@ UX：
 
 **验证**：`TestLayoutRemembered`（保存、重启读取）、`TestOpenMonoFont`（提示、下载地址、注册家族名）及原有字体测试；gofmt、vet 三连、`go test ./...`。
 
+### 阶段 18 后修订三十一：兼容 macOS 27.3 隐私权限新规范
+
+> 来源：2026-12-18 开发会话，用户提出：按 macOS 27.3 隐私权限新规范修改 goFinder，并保留老版本兼容性。
+
+**要改什么及为什么**：macOS 27.3 起用户级 `TCC.db` 迁入 SIP 保护容器，仅探测该文件会导致已授完全磁盘访问权限时误报「未授权」；新规范取消了应用自动进入权限列表等待开开关的流程，并支持仅授权指定文件夹；同时跨应用控制（`osascript` 打开 Finder）受「系统与应用保护覆盖」/自动化管控，缺少 `NSAppleEventsUsageDescription` 及权限被拒时的清晰引导。
+
+**实现**：`gui/sys.go` 的 `FullDiskAccess()` 改为多路径探测（`fullDiskProbePaths` + `probeFullDiskAccess`），优先保留原用户级 `TCC.db` 以兼容老版本，回退探测系统级 `TCC.db`、Safari、Mail、Messages 等受完全磁盘访问保护路径；`gui/view.go` 更新「完全磁盘访问」说明文案，同时覆盖老版本开关与 27.3+ 手动点「+」添加或仅授权指定文件夹；`mygo.json` 在 `macos.infoPlist` 补充 `NSAppleEventsUsageDescription`；`gui/gallery.go` 的 `finderDo` 新增 `formatFinderOpenErr`，遇到 `-1743` 或未授权错误时提示前往系统设置的「自动化」或「系统与应用保护覆盖」允许控制访达。
+
+**边界**：不改动 `x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles` 深链；不申请私有 entitlement；不改键位与删除机制。
+
+**验证**：新增 `TestProbeFullDiskAccess`、`TestFormatFinderOpenErr`；`gofmt -l gui internal`、`go vet ./...`、`go tool mygo vet .`、`go tool mygo vet ./gui`、`go test ./...` 全通过。
+
 ## 测试和验证
 - **纯逻辑包写单元测试，用 `go test ./...` 运行**：
   - `keymap`：按键解析、上下文过滤、用户覆盖、冲突检测；

@@ -509,6 +509,39 @@ func TestFullDiskAccess(t *testing.T) {
 	}
 }
 
+func TestProbeFullDiskAccess(t *testing.T) {
+	dir := t.TempDir()
+	missing := filepath.Join(dir, "missing")
+	file := filepath.Join(dir, "ok.db")
+	if err := os.WriteFile(file, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	emptyDir := filepath.Join(dir, "empty")
+	if err := os.Mkdir(emptyDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if probeFullDiskAccess([]string{missing}) {
+		t.Fatal("missing path should not report granted")
+	}
+	if !probeFullDiskAccess([]string{missing, file}) {
+		t.Fatal("fallback file should report granted")
+	}
+	if !probeFullDiskAccess([]string{missing, emptyDir}) {
+		t.Fatal("readable empty dir should report granted")
+	}
+}
+
+func TestFormatFinderOpenErr(t *testing.T) {
+	got := formatFinderOpenErr(errors.New("exit status 1: Not authorized to send Apple events to Finder. (-1743)"))
+	if !strings.Contains(got, "系统与应用保护覆盖") || !strings.Contains(got, "自动化") {
+		t.Fatalf("unexpected message: %q", got)
+	}
+	other := formatFinderOpenErr(errors.New("boom"))
+	if other != "无法用 Finder 打开：boom" {
+		t.Fatalf("unexpected fallback: %q", other)
+	}
+}
+
 func mustChord(t *testing.T, s string) keymap.Chord {
 	t.Helper()
 	ch, err := keymap.Parse(s)

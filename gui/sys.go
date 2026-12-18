@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -193,17 +194,47 @@ func (realSystem) QuickLook(paths []string) func() {
 	return func() { cmd.Process.Kill() }
 }
 
+// fullDiskProbePaths lists paths protected by Full Disk Access. Keeping the
+// legacy user TCC.db first preserves older macOS behavior, while fallbacks
+// cover macOS 27.3+ where the user TCC database moved into a SIP container.
+func fullDiskProbePaths(home string) []string {
+	return []string{
+		filepath.Join(home, "Library", "Application Support", "com.apple.TCC", "TCC.db"),
+		"/Library/Application Support/com.apple.TCC/TCC.db",
+		filepath.Join(home, "Library", "Safari", "CloudTabs.db"),
+		filepath.Join(home, "Library", "Safari", "Bookmarks.plist"),
+		filepath.Join(home, "Library", "Mail"),
+		filepath.Join(home, "Library", "Messages"),
+	}
+}
+
+func probeFullDiskAccess(paths []string) bool {
+	for _, p := range paths {
+		f, err := os.Open(p)
+		if err != nil {
+			continue
+		}
+		info, statErr := f.Stat()
+		if statErr == nil && info.IsDir() {
+			_, readErr := f.Readdirnames(1)
+			f.Close()
+			if readErr == nil || errors.Is(readErr, io.EOF) {
+				return true
+			}
+			continue
+		}
+		f.Close()
+		return true
+	}
+	return false
+}
+
 func (realSystem) FullDiskAccess() bool {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return false
 	}
-	f, err := os.Open(filepath.Join(home, "Library", "Application Support", "com.apple.TCC", "TCC.db"))
-	if err != nil {
-		return false
-	}
-	f.Close()
-	return true
+	return probeFullDiskAccess(fullDiskProbePaths(home))
 }
 
 func (realSystem) OpenURL(u string) error { return exec.Command("open", u).Run() }

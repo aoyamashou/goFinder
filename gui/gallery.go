@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -365,7 +366,15 @@ func (a *app) openDirInFinder(dir string) { a.finderDo(vfs.RealDir(dir), false) 
 func (a *app) finderDo(p string, reveal bool) {
 	a.async(func() {
 		if err := a.sys.FinderOpen(p, reveal); err != nil {
-			a.post(func() { a.status = "无法用 Finder 打开：" + err.Error() })
+			a.post(func() { a.status = formatFinderOpenErr(err) })
 		}
 	})
+}
+
+func formatFinderOpenErr(err error) string {
+	msg := err.Error()
+	if strings.Contains(msg, "-1743") || strings.Contains(strings.ToLower(msg), "not authorized") {
+		return "无法用 Finder 打开：请在系统设置 › 隐私与安全性的「自动化」或「系统与应用保护覆盖」中允许 goFinder 控制访达"
+	}
+	return "无法用 Finder 打开：" + msg
 }

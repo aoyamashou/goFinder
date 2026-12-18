@@ -840,7 +840,7 @@ func (a *app) settingsPage(c *ui.Context) {
 		}
 		ui.Text(c, "完全磁盘访问").Bold()
 		ui.Text(c, state).FontSize(12)
-		uiCaption(c, "在列表里打开 goFinder 的开关，然后重启 goFinder", "muted").Grow(1)
+		uiCaption(c, "在列表里开启 goFinder（macOS 27.3+ 若未列出请点「+」添加，或仅授权指定文件夹），然后重启 goFinder", "muted").Grow(1)
 		if ui.Button(c.Key("disk.open"), "打开系统设置").Clicked() {
 			a.openFullDiskSettings()
 		}
