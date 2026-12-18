@@ -662,34 +662,65 @@ func (a *app) workspaceView(c *ui.Context) {
 				if !slices.Contains(a.wsList, a.wsPick) {
 					a.wsPick = a.wsList[0]
 				}
-				const cols = 3
-				ui.Column(c).Gap(6).Children(func() {
+				const (
+					cols  = 3
+					tileW = 134
+					tileH = 44
+				)
+				ui.Column(c).Gap(8).Children(func() {
 					for i := 0; i < len(a.wsList); i += cols {
 						end := min(i+cols, len(a.wsList))
 						row := a.wsList[i:end]
-						ui.Row(c).Gap(6).Children(func() {
-							for _, name := range row {
-								var btn ui.Element
-								if name == a.wsPick {
-									btn = ui.PrimaryButton(c.Key("wsgrid:"+name), name).Grow(1)
-								} else {
-									btn = ui.Button(c.Key("wsgrid:"+name), name).Grow(1)
+						ui.Row(c).Gap(9).Children(func() {
+							for j, name := range row {
+								idx := i + j
+								picked := name == a.wsPick
+								bg := tok(c, "surface-100")
+								bd := t.Border
+								fg := tok(c, "ink")
+								numCol := tok(c, "muted")
+								if picked {
+									bg = tok(c, "selection")
+									bd = tok(c, "selection")
+									fg = tok(c, "selection-ink")
+									numCol = fg
 								}
-								if btn.Clicked() {
+								tile := ui.ButtonBase(c.Key("wsgrid:"+name)).
+									Width(tileW).Height(tileH).
+									Padding(4, px("space-2")).
+									Background(bg).
+									Border(1, bd).
+									Radius(px("radius-control")).
+									Children(func() {
+										ui.Column(c).Grow(1).Gap(2).Children(func() {
+											num := ""
+											if idx < 9 {
+												num = fmt.Sprintf("%d", idx+1)
+											}
+											ui.Row(c).Justify(ui.Start).Children(func() {
+												ui.Text(c, num).FontSize(10).FontWeight(weightKeycap).TextColor(numCol).LineHeight(1).SingleLine()
+											})
+											ui.Row(c).Justify(ui.Center).Children(func() {
+												txt := ui.Text(c, name).FontSize(fontBody).TextColor(fg).SingleLine()
+												if picked {
+													txt.Bold()
+												}
+											})
+										})
+									})
+								if tile.Clicked() {
 									a.wsPick = name
 								}
 							}
 							for j := len(row); j < cols; j++ {
-								ui.Spacer(c)
+								ui.Row(c).Width(tileW).Height(tileH)
 							}
 						})
 					}
 				})
+				ui.Divider(c)
 				isDef := a.wsPick == a.cfg.DefaultWorkspace
 				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-					if ui.Button(c.Key("wsrename"), "重命名").Clicked() {
-						a.workspaceRenameDialog(a.wsPick)
-					}
 					del := ui.Button(c.Key("wsdelete"), "删除").Disabled(isDef)
 					if isDef {
 						del.Tooltip("默认工作区不能删除，只能重命名")
@@ -697,15 +728,18 @@ func (a *app) workspaceView(c *ui.Context) {
 					if del.Clicked() {
 						a.deleteWorkspace(a.wsPick)
 					}
-					if isDef {
-						uiCaption(c, "默认工作区", "muted")
+					if ui.Button(c.Key("wsrename"), "重命名").Clicked() {
+						a.workspaceRenameDialog(a.wsPick)
 					}
-					ui.Spacer(c)
 					if ui.PrimaryButton(c.Key("wsoverwrite"), "覆盖保存").Clicked() {
 						a.dlgOpen = false
 						a.saveWorkspace(a.wsPick)
 					}
+					if isDef {
+						uiCaption(c, "默认工作区", "muted")
+					}
 				})
+				ui.Divider(c)
 			}
 			ui.Text(c, "将当前布局和当前路径保存成新工作区（按 "+a.firstKey("ws.1")+"–"+a.firstKey("ws.9")+"、"+a.firstKey("ws.prev")+" "+a.firstKey("ws.next")+" 切换）：").FontSize(12)
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
