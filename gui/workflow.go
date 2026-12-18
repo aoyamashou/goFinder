@@ -652,7 +652,7 @@ func (a *app) workspaceButtons(c *ui.Context) {
 func (a *app) workspaceView(c *ui.Context) {
 	t := c.Theme()
 	ui.Modal(c, &a.dlgOpen, func() {
-		wc := ui.Column(c).Width(380).Gap(10)
+		wc := ui.Column(c).Width(420).Gap(10)
 		defer func() { a.dbg(c, wc, "dlg.workspace") }()
 		wc.Children(func() {
 			ui.Text(c, "工作区").Bold()
@@ -662,11 +662,27 @@ func (a *app) workspaceView(c *ui.Context) {
 				if !slices.Contains(a.wsList, a.wsPick) {
 					a.wsPick = a.wsList[0]
 				}
-				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-					ui.Select(c.Key("wspick"), &a.wsPick, a.wsList).Label("工作区").Grow(1)
-					if ui.PrimaryButton(c.Key("wsrestore"), "切换").Clicked() {
-						a.dlgOpen = false
-						a.switchWorkspace(a.wsPick)
+				const cols = 3
+				ui.Column(c).Gap(6).Children(func() {
+					for i := 0; i < len(a.wsList); i += cols {
+						end := min(i+cols, len(a.wsList))
+						row := a.wsList[i:end]
+						ui.Row(c).Gap(6).Children(func() {
+							for _, name := range row {
+								var btn ui.Element
+								if name == a.wsPick {
+									btn = ui.PrimaryButton(c.Key("wsgrid:"+name), name).Grow(1)
+								} else {
+									btn = ui.Button(c.Key("wsgrid:"+name), name).Grow(1)
+								}
+								if btn.Clicked() {
+									a.wsPick = name
+								}
+							}
+							for j := len(row); j < cols; j++ {
+								ui.Spacer(c)
+							}
+						})
 					}
 				})
 				isDef := a.wsPick == a.cfg.DefaultWorkspace
@@ -684,9 +700,14 @@ func (a *app) workspaceView(c *ui.Context) {
 					if isDef {
 						uiCaption(c, "默认工作区", "muted")
 					}
+					ui.Spacer(c)
+					if ui.PrimaryButton(c.Key("wsoverwrite"), "覆盖保存").Clicked() {
+						a.dlgOpen = false
+						a.saveWorkspace(a.wsPick)
+					}
 				})
 			}
-			ui.Text(c, "把当前布局保存为工作区（按 "+a.firstKey("ws.1")+"–"+a.firstKey("ws.9")+"、"+a.firstKey("ws.prev")+" "+a.firstKey("ws.next")+" 切换）：").FontSize(12)
+			ui.Text(c, "将当前布局和当前路径保存成新工作区（按 "+a.firstKey("ws.1")+"–"+a.firstKey("ws.9")+"、"+a.firstKey("ws.prev")+" "+a.firstKey("ws.next")+" 切换）：").FontSize(12)
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 				in := ui.TextInput(c.Key("wsname"), &a.dlgText).Label("名称").Placeholder("名称").AutoFocus().Grow(1)
 				if ui.Button(c.Key("wssave"), "保存").Clicked() || in.Submitted() {

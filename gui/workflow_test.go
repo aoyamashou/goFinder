@@ -166,17 +166,30 @@ func TestWorkspaceSaveRestore(t *testing.T) {
 	if a.wsCur != "读文档" || !strings.Contains(a.status, "没有第 9 个工作区") {
 		t.Fatalf("9: cur %q status %q", a.wsCur, a.status)
 	}
-	// From the dialog.
+	// From the dialog: grid shows workspaces, and 覆盖保存 overwrites the chosen one.
+	a.navigate(a.tab(), alpha)
+	tt.Frame()
 	tt.Key(0, ui.KeyW)
 	tt.Frame()
+	if !tt.HasText("将当前布局和当前路径保存成新工作区（按 1–9、[ ] 切换）：") {
+		t.Fatalf("dialog caption missing: %q", tt.Texts())
+	}
 	a.wsPick = "写代码"
 	tt.Frame()
-	if err := tt.Click("切换"); err != nil {
+	if err := tt.Click("覆盖保存"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if a.wsCur != "写代码" || a.layout != layoutRows {
-		t.Fatalf("dialog: cur %q", a.wsCur)
+	if a.wsCur != "写代码" || a.layout != layoutColumns {
+		t.Fatalf("dialog overwrite: cur %q layout %d", a.wsCur, a.layout)
+	}
+	// Switching away and back restores the overwritten folder and layout.
+	tt.Key(ui.Cmd, ui.Key2)
+	tt.Frame()
+	tt.Key(ui.Cmd, ui.Key1)
+	tt.Frame()
+	if a.wsCur != "写代码" || a.tab().t.Dir != alpha || a.layout != layoutColumns {
+		t.Fatalf("after dialog overwrite: cur %q dir %s layout %d", a.wsCur, a.tab().t.Dir, a.layout)
 	}
 }
 
