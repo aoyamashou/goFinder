@@ -193,6 +193,57 @@ func TestWorkspaceSaveRestore(t *testing.T) {
 	}
 }
 
+func TestWorkspaceMoveReorder(t *testing.T) {
+	a, tt, _, _ := setup(t)
+	a.dataDir = t.TempDir()
+	a.cfg.WorkspacesSeeded = true
+	a.saveWorkspace("一")
+	a.saveWorkspace("二")
+	a.saveWorkspace("三")
+	tt.Frame()
+	tt.Key(0, ui.KeyW)
+	tt.Frame()
+	if !tt.HasText("拖动卡片可调整顺序（对应 1–9 快捷键）") {
+		t.Fatalf("missing drag reorder hint: %q", tt.Texts())
+	}
+	a.moveWorkspace("三", "一")
+	tt.Frame()
+	want := []string{"默认工作区", "三", "一", "二"}
+	if !slices.Equal(a.wsList, want) || !slices.Equal(loadConfig(a.dataDir).Workspaces, want) {
+		t.Fatalf("reordered: list=%v cfg=%v", a.wsList, loadConfig(a.dataDir).Workspaces)
+	}
+}
+
+func TestEscapeMinimizesWhenIdle(t *testing.T) {
+	a, tt, _, _ := setup(t)
+	minimized := 0
+	a.minimize = func() { minimized++ }
+
+	// With a dialog open, Esc closes the dialog instead of minimizing.
+	tt.Key(0, ui.KeyW)
+	tt.Frame()
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if a.dlgOpen || minimized != 0 {
+		t.Fatalf("dialog Esc: dlgOpen=%v minimized=%d", a.dlgOpen, minimized)
+	}
+
+	// With a selection, Esc clears the selection instead of minimizing.
+	a.tab().sel.Add(filepath.Join(a.tab().t.Dir, "alpha"))
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if a.tab().sel.Len() != 0 || minimized != 0 {
+		t.Fatalf("selection Esc: sel=%d minimized=%d", a.tab().sel.Len(), minimized)
+	}
+
+	// With nothing to cancel, Esc minimizes the window.
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if minimized != 1 {
+		t.Fatalf("idle Esc: minimized=%d, want 1", minimized)
+	}
+}
+
 func TestFavoritesICloudSync(t *testing.T) {
 	a, tt, fs, _ := setup(t)
 	cloudDir := filepath.Join(t.TempDir(), "iCloud", "goFinder")

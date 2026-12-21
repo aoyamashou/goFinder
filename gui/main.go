@@ -109,6 +109,7 @@ func Main() {
 		})
 		a.post = win.Update
 		a.growWindow = func(dw int) { growRight(win, dw) }
+		a.minimize = func() { win.Minimize() }
 		a.start()
 		a.detectAgents()
 		for _, p := range pending {

@@ -1723,6 +1723,18 @@ UX：
 
 **验证**：更新 `TestWorkspaceSaveRestore` 覆盖阵列弹窗文案与「覆盖保存」行为；`gofmt`、vet 三连、`go test ./...` 全通过。
 
+### 阶段 18 后修订三十四：空闲按 ESC 最小化窗口，工作区卡片支持拖动排序
+
+> 来源：2026-12-22 开发会话，用户提出：无对话框时按 ESC 自动最小化 goFinder 窗口；按 W 打开的工作区卡片阵列支持鼠标拖动排序并给出文案提示。
+
+**要改什么及为什么**：平时 ESC 用于关闭对话框、菜单或清除过滤/多选，空闲时无动作；工作区卡片数量增多后需要支持直接拖动调整顺序（同步影响 1–9 快捷键顺序）。
+
+**实现**：`gui/app.go` 新增 `minimize func()` 回调（`gui/main.go` 绑定 `win.Minimize()`），`select.none`（ESC）在无过滤且无多选时调用 `a.minimize()`，保留对话框、菜单、过滤、多选的原有取消优先级；`gui/workflow.go` 为工作区卡片接入 MyGo 原生 `DragDataFrom` / `DataDragOver` / `DropData` 拖拽排序（`moveWorkspace` 更新 `wsList` 并持久化 `config.json`），在卡片阵列下方增加「拖动卡片可调整顺序（对应 1–9 快捷键）」提示。
+
+**边界**：不改变有对话框、菜单、过滤、多选时 ESC 的原有行为；不改工作区文件格式。
+
+**验证**：新增 `TestEscapeMinimizesWhenIdle`、`TestWorkspaceMoveReorder`；`gofmt`、vet 三连、`go test ./...` 全通过。
+
 ## 测试和验证
 - **纯逻辑包写单元测试，用 `go test ./...` 运行**：
   - `keymap`：按键解析、上下文过滤、用户覆盖、冲突检测；

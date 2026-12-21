@@ -172,6 +172,7 @@ type app struct {
 	// growWindow widens it by dw DIPs to the right (nil in tests).
 	inspWide   bool
 	growWindow func(dw int)
+	minimize   func() // Esc minimizes the window when nothing is open to cancel
 	splitDual  float32
 	splitRows  float32
 	splitPrev  float32
@@ -1119,12 +1120,15 @@ func (a *app) run(id string) {
 			ts.sel.Add(e.Path)
 		}
 	case "select.none":
-		// Esc: first clears a filter that is on, then the selection.
+		// Esc: first clears a filter that is on, then the selection;
+		// when nothing is there to clear, minimizes the window.
 		if ts.t.Filter != "" {
 			a.filterOn, a.filterText = false, ""
 			a.setFilter(ts, "")
-		} else {
+		} else if ts.sel.Len() > 0 {
 			ts.sel.Clear()
+		} else if a.minimize != nil {
+			a.minimize()
 		}
 
 	case "copy", "cut":

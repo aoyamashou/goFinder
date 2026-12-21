@@ -649,6 +649,31 @@ func (a *app) workspaceButtons(c *ui.Context) {
 	}
 }
 
+// wsDragFormat identifies an in-app workspace tile drag for reordering.
+var (
+	wsDragFormat = transfer.Format("application/x-gofinder-workspace")
+	wsDropOpts   = transfer.DropOptions{Formats: []transfer.Format{wsDragFormat}, Operations: transfer.Move}
+)
+
+// moveWorkspace moves workspace from to the slot currently held by to,
+// updating the in-memory order and persisting config.json.
+func (a *app) moveWorkspace(from, to string) {
+	if from == "" || to == "" || from == to {
+		return
+	}
+	fi, ti := slices.Index(a.wsList, from), slices.Index(a.wsList, to)
+	if fi < 0 || ti < 0 {
+		return
+	}
+	list := slices.Delete(slices.Clone(a.wsList), fi, fi+1)
+	list = slices.Insert(list, ti, from)
+	a.wsList = list
+	a.wsPick = from
+	a.cfg.Workspaces = slices.Clone(list)
+	a.saveConfig()
+	a.status = fmt.Sprintf("已调整工作区「%s」顺序", from)
+}
+
 func (a *app) workspaceView(c *ui.Context) {
 	t := c.Theme()
 	ui.Modal(c, &a.dlgOpen, func() {
@@ -711,6 +736,18 @@ func (a *app) workspaceView(c *ui.Context) {
 								if tile.Clicked() {
 									a.wsPick = name
 								}
+								dragName := name
+								tile.DragDataFrom(func() transfer.Data {
+									return transfer.New(transfer.NewItem(transfer.Bytes(wsDragFormat, []byte(dragName))))
+								}, transfer.DragOptions{Operations: transfer.Move})
+								if _, over := ui.DataDragOver(tile, wsDropOpts); over {
+									tile.Border(2, tok(c, "signal"))
+								}
+								if d, ok := ui.DropData(tile, wsDropOpts); ok {
+									if b, err := d.Data.Read(wsDragFormat); err == nil {
+										a.moveWorkspace(string(b), dragName)
+									}
+								}
 							}
 							for j := len(row); j < cols; j++ {
 								ui.Row(c).Width(tileW).Height(tileH)
@@ -718,6 +755,7 @@ func (a *app) workspaceView(c *ui.Context) {
 						})
 					}
 				})
+				uiCaption(c, "拖动卡片可调整顺序（对应 "+a.firstKey("ws.1")+"–"+a.firstKey("ws.9")+" 快捷键）", "muted")
 				ui.Divider(c)
 				isDef := a.wsPick == a.cfg.DefaultWorkspace
 				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
