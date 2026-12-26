@@ -508,7 +508,19 @@ func (a *app) previewBody(c *ui.Context, p *paneState, e vfs.Entry) {
 			ui.Text(c, pv.text).Font(a.listFont()).FontSize(12).LineHeight(listLineHeight)
 		})
 	case pv.kind == pvImage && pv.bmp != nil:
-		ui.Image(c, pv.bmp).Fit(ui.ScaleDown).Grow(1).MaxWidthPercent(100).Padding(6)
+		ui.Column(c).Grow(1).FillWidth().Gap(4).Children(func() {
+			if canRotateImage(e) {
+				ui.Row(c).Justify(ui.Center).Gap(8).Padding(6, 6).Children(func() {
+					if ui.Button(c.Key("pv.rot.ccw"), "逆时针旋转").Disabled(pv.busy).Clicked() {
+						a.rotatePreviewImage(p, e, false)
+					}
+					if ui.Button(c.Key("pv.rot.cw"), "顺时针旋转").Disabled(pv.busy).Clicked() {
+						a.rotatePreviewImage(p, e, true)
+					}
+				})
+			}
+			ui.Image(c, pv.bmp).Fit(ui.ScaleDown).Grow(1).MaxWidthPercent(100).Padding(6)
+		})
 	default:
 		// No preview, or not yet: the icon, large, and the details.
 		ic := icons.Of(e.Name, icons.Attr{Dir: e.IsDir, Link: e.IsLink, Exec: e.Mode.IsRegular() && e.Mode&0o111 != 0})

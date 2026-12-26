@@ -66,6 +66,54 @@ type previewState struct {
 
 var imageExts = map[string]bool{"png": true, "jpg": true, "jpeg": true, "gif": true, "webp": true, "bmp": true}
 
+var extraRotateImageExts = map[string]bool{"heic": true, "heif": true, "tif": true, "tiff": true}
+
+// canRotateImage reports whether e is a local image file that can be rotated
+// and saved in place.
+func canRotateImage(e vfs.Entry) bool {
+	if e.IsDir || vfs.InZip(e.Path) {
+		return false
+	}
+	ext := e.Ext()
+	return imageExts[ext] || extraRotateImageExts[ext]
+}
+
+// rotatePreviewImage rotates the previewed image 90 degrees clockwise or
+// counter-clockwise, saves it in place immediately, and reloads the preview.
+func (a *app) rotatePreviewImage(p *paneState, e vfs.Entry, clockwise bool) {
+	if !canRotateImage(e) || p.pv.busy {
+		return
+	}
+	p.pv.busy = true
+	dirLabel := "逆时针"
+	if clockwise {
+		dirLabel = "顺时针"
+	}
+	path := e.Path
+	a.async(func() {
+		err := a.sys.RotateImage(path, clockwise)
+		var updated vfs.Entry
+		if err == nil {
+			if st, statErr := vfs.Stat(path); statErr == nil {
+				updated = st
+			} else {
+				updated = e
+				updated.ModTime = time.Now()
+			}
+		}
+		a.post(func() {
+			p.pv.busy = false
+			if err != nil {
+				a.status = "旋转图片失败：" + err.Error()
+				return
+			}
+			a.status = "已" + dirLabel + "旋转并保存"
+			p.pv.path = ""
+			a.loadPreview(p, updated, p.tab().t.ShowHidden)
+		})
+	})
+}
+
 // qlExts are the kinds the system's QuickLook draws, which the app
 // cannot itself: documents, videos, other images, fonts. Others are not
 // asked for, as qlmanage takes its whole timeout on what it cannot draw.

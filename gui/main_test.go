@@ -34,6 +34,8 @@ type fakeSys struct {
 	urls            []string // OpenURL calls
 	ejected         []string // Eject calls
 	ejectErr        error
+	rotated         [][2]string // RotateImage calls: path, "cw"/"ccw"
+	rotateErr       error
 	installs        []struct {
 		path         string
 		unquarantine bool
@@ -106,6 +108,14 @@ func (f *fakeSys) FullDiskAccess() bool { return f.fullDisk }
 func (f *fakeSys) Eject(p string) error {
 	f.ejected = append(f.ejected, p)
 	return f.ejectErr
+}
+func (f *fakeSys) RotateImage(p string, clockwise bool) error {
+	dir := "ccw"
+	if clockwise {
+		dir = "cw"
+	}
+	f.rotated = append(f.rotated, [2]string{p, dir})
+	return f.rotateErr
 }
 
 func (f *fakeSys) OpenURL(u string) error {

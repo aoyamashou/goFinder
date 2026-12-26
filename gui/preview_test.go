@@ -542,6 +542,36 @@ func TestFormatFinderOpenErr(t *testing.T) {
 	}
 }
 
+func TestPreviewImageRotate(t *testing.T) {
+	a, tt, fs, root := setup(t)
+	a.setLayout(layoutColumns)
+	imgPath := filepath.Join(root, "pic.png")
+	if err := os.WriteFile(imgPath, tinyPNG, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	a.load(a.tab())
+	tt.Frame()
+	goTo(t, a, tt, "pic.png")
+	tt.Frame()
+	if !tt.HasText("逆时针旋转") || !tt.HasText("顺时针旋转") {
+		t.Fatalf("rotate buttons missing: %q", tt.Texts())
+	}
+	if err := tt.Click("顺时针旋转"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if err := tt.Click("逆时针旋转"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if len(fs.rotated) != 2 || fs.rotated[0] != [2]string{imgPath, "cw"} || fs.rotated[1] != [2]string{imgPath, "ccw"} {
+		t.Fatalf("rotated calls = %v", fs.rotated)
+	}
+	if a.status != "已逆时针旋转并保存" {
+		t.Fatalf("status = %q", a.status)
+	}
+}
+
 func mustChord(t *testing.T, s string) keymap.Chord {
 	t.Helper()
 	ch, err := keymap.Parse(s)

@@ -68,6 +68,10 @@ type system interface {
 	// (diskutil eject, unmount for a share). It blocks: call it off the
 	// main thread.
 	Eject(path string) error
+	// RotateImage rotates the image file at path 90 degrees clockwise (or
+	// counter-clockwise when false) and saves it in place. It blocks: call
+	// it off the main thread.
+	RotateImage(path string, clockwise bool) error
 }
 
 type realSystem struct{}
@@ -253,6 +257,21 @@ func (realSystem) Eject(p string) error {
 		return errors.New(msg)
 	}
 	return err
+}
+
+func (realSystem) RotateImage(p string, clockwise bool) error {
+	deg := "270"
+	if clockwise {
+		deg = "90"
+	}
+	out, err := exec.Command("sips", "-r", deg, p).CombinedOutput()
+	if err != nil {
+		if msg := strings.TrimSpace(string(out)); msg != "" {
+			return fmt.Errorf("%v: %s", err, msg)
+		}
+		return err
+	}
+	return nil
 }
 
 func (realSystem) RunShell(dir, cmd string) (string, error) { return shellcmd.Run(dir, cmd) }

@@ -1735,6 +1735,18 @@ UX：
 
 **验证**：新增 `TestEscapeMinimizesWhenIdle`、`TestWorkspaceMoveReorder`；`gofmt`、vet 三连、`go test ./...` 全通过。
 
+### 阶段 18 后修订三十五：图片预览旋转立即保存，切换 Developer ID 签名与公证
+
+> 来源：2026-12-26 开发会话，用户提出：图片预览增加顺时针和逆时针旋转按钮并点击后立即保存；切换为 Developer ID 签名证书，发版时执行公证与装订。
+
+**要改什么及为什么**：预览竖屏或方向不对的图片时需要快速旋转并保存；同时换用已公证的 Developer ID 证书替代自签证书 `Apple_self_dev`。
+
+**实现**：`gui/sys.go` 的 `system` 接口新增 `RotateImage(path, clockwise)`（`realSystem` 调用 macOS 自带 `sips -r 90/270` 原地旋转保存）；`gui/preview.go` 新增 `canRotateImage` 与 `rotatePreviewImage`（原地保存后自动刷新预览并在状态栏提示）；`gui/columns.go` 在本地图片预览上方加入「逆时针旋转」「顺时针旋转」按钮；`mygo.json` 的 `signingIdentity` 改为 `Developer ID Application: Zhengxi Zhou (94479PZ7X4)`。
+
+**边界**：压缩包内图片不显示旋转按钮；本机调试只签名不公证，发版时执行公证与装订。
+
+**验证**：新增 `TestPreviewImageRotate`；`gofmt`、vet 三连、`go test ./...` 全通过。
+
 ## 测试和验证
 - **纯逻辑包写单元测试，用 `go test ./...` 运行**：
   - `keymap`：按键解析、上下文过滤、用户覆盖、冲突检测；
